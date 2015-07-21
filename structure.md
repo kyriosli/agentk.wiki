@@ -99,7 +99,11 @@ let commands = {
   - 在`service uninst`命令中，对当前已安装的守护进程的用户名进行补全
 
 #### Q: 如何在windows下运行`ak`
-`ak`安装成功后，将创建一个`ak.cmd`文件，在`C:\Users\kyrios.li\AppData\Roaming\npm`
+`ak`安装成功后，将创建一个`ak.cmd`文件，在`C:\Users\<用户名>\AppData\Roaming\npm`中，由于`/bin/sh`这一命令在windows下不存在，我们需要将它的内容改为：
+
+    "C:\Program Files\nodejs\node.exe" --harmony "%~dp0\node_modules\agentk\bin\agentk.js" %*
+
+其中的node路径需要改成您的实际安装路径。
 
 ### 守护进程
 #### Q: 守护进程的原理是什么 / `ak start`命令做了什么
