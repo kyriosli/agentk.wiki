@@ -42,10 +42,11 @@ AgentK代码包含以下目录结构
 #### Q: 为什么以全局方式安装AgentK / 为什么可以使用`ak`命令运行 / `ak`命令是如何运行的
 
 AgentK 在`package.json`里面包含了`"bin"`条目，其内容为:
-
-  "bin": {
-    "ak": "bin/agentk.js"
-  },
+```json
+"bin": {
+  "ak": "bin/agentk.js"
+},
+```
 
 当npm安装时，将创建一个符号链接，指向源码中的`"bin/agentk.js"`, 并将该文件加上可执行标识。
 
