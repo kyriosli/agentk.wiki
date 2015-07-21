@@ -179,9 +179,9 @@ k0:2345:respawn:/bin/sh "/usr/local/node_modules/agentk/bin/daemon.sh" "username
   3. `a.js`请求`b.js`, `b.js`的加载被唤起，进入`loading`状态
   4. `b.js`加载完成并完成编译，进入`pending`状态, 开始初始化 
   5. `b.js`请求`c.js`, `c.js`的加载被唤起，进入`loading`状态
-  6. `c.js`开始网络加载，初始化被挂起在等待`b.js`初始化完成，`b.js`的初始化被唤醒
+  6. `c.js`开始网络加载，初始化被挂起在等待网络完成, `b.js`的初始化被唤醒
   7. `b.js`调用`c.js`的某个方法，被挂起在等待`c.js`初始化完成, `a.js`的初始化被唤醒
-  8. `a.js`调用`b.js`的某个方法，被挂起在等待网络完成
+  8. `a.js`调用`b.js`的某个方法，被挂起在等待`b.js`初始化完成
   9. `c.js`加载完成后，初始化被唤醒，并完成编译，进入`pending`状态, 开始初始化
   10. `c.js`请求`a.js`, 发现`a.js`已经是`pending`状态，继续执行
   11. `c.js`完成初始化, 进入`completed`状态, 并唤醒`b.js`的初始化
