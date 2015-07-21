@@ -36,7 +36,7 @@ AgentK代码包含以下目录结构
   - 根目录其它文件，包含启动入口、README等相关文件
 
 ## 原理
-我们将以Q/A的方式解释AgentK的原理，读者有不明白的问题也可以在[issues](../issues)里面提出来，我将会整理到wiki中
+我们将以Q/A的方式解释AgentK的原理，读者有不明白的问题也可以在[issues](../issues)里面提出来，我将会整理到wiki中。我们将从[命令行](#%E5%91%BD%E4%BB%A4%E8%A1%8C) [守护进程](#%E5%AE%88%E6%8A%A4%E8%BF%9B%E7%A8%8B) [模块加载](#%E6%A8%A1%E5%9D%97%E5%8A%A0%E8%BD%BD) [coroutine](#coroutine) 等方面进行讲解
 
 ### 命令行
 #### Q: 为什么以全局方式安装AgentK / 为什么可以使用`ak`命令运行 / `ak`命令是如何运行的
@@ -100,10 +100,10 @@ let commands = {
 
 #### Q: 如何在windows下运行`ak`
 `ak`安装成功后，将创建一个`ak.cmd`文件，在`C:\Users\<用户名>\AppData\Roaming\npm`中，由于`/bin/sh`这一命令在windows下不存在，我们需要将它的内容改为：
-
-    set HOME=%USERPROFILE%
-    "C:\Program Files\nodejs\node.exe" --harmony "%~dp0\node_modules\agentk\bin\agentk.js" %*
-
+```bat
+@set HOME=%USERPROFILE%
+@"C:\Program Files\nodejs\node.exe" --harmony "%~dp0\node_modules\agentk\bin\agentk.js" %*
+```
 其中的node路径需要改成您的实际安装路径。
 
 ### 守护进程
@@ -124,4 +124,76 @@ Linux用户可以将守护进程安装到系统中，这样即使守护进程被
 ```
 k0:2345:respawn:/bin/sh "/usr/local/node_modules/agentk/bin/daemon.sh" "username" "/usr/bin/node"
 ```
-系统将自动执行`daemon.sh`并将用户名和node的安装路径作为参数，并在`daemon.sh`意外退出时重新运行它。详细的
+系统将自动执行`daemon.sh`并将用户名和node的安装路径作为参数，并在`daemon.sh`意外退出时重新运行它。详细的守护进程启动参数请阅读[`daemon.sh`](../../blob/master/bin/daemon.sh)
+
+执行`ak start xxx`命令将进行以下步骤的操作
+
+  1. 进入xxx目录（防止目录不存在或没有执行权限）
+  2. 将当前目录以HTTP请求发送给守护进程
+    - 如果失败，尝试启动守护进程
+    - 等待守护进程启动完成，重试步骤2
+  3. 守护进程将目录地址加入到正在运行的应用列表中，并启动该目录
+    - 如果目录已经在应用列表中，抛出异常
+  4. 从应用目录读取`manifest.json`，获得启动模块路径、work目录、并发进程数等
+    - 如果读取失败，使用默认设置
+  5. 启动应用
+
+### 模块加载器
+#### Q: 模块是怎么运行的 / 模块是怎么加载进来的
+当前的Node.JS版本并不支持ES6的模块加载机制，但其支持将是未来的趋势，所以我采用了一个临时解决方案：将模块代码转换成普通脚本。具体的代码在[`es6-module-loader.js`](../../blob/master/src/es6-module-loader.js) 中。模块的转换包含以下工作：
+
+  - 查找所有的import，将其替换成include函数调用
+  - 查找所有的export，将其替换成module的getter/setter
+  - 如果有必要，遍历语法树对变量引用进行替换
+  - 重新组合替换后的脚本，并加上头尾，封装为一个模块构造函数
+  - 运行脚本，得到模块构造函数
+  - 调用模块构造函数，传入include等变量
+
+模块构造函数包含以下参数：
+
+  - module: object, 输出的变量绑定对象
+  - co: object, coroutine模块，参考下文：[coroutine](#coroutine)
+  - include: function, 对模块引入的封装
+  - require: function, Node.JS模块加载器，对加载路径等进行修改以适应ES6模块
+  - __filename: string, 当前文件的绝对路径
+  - __dirname: string, 当前文件的相对路径
+  - moduleDefault: symbol, 用来读写`export default`语句声明的值
+  - initModule: function, 用来在模块初始化完成前绑定getter/setter
+
+模块的加载分为三个阶段:
+
+  1. loading状态: 正在读取模块代码，此时的模块可以被import，但import语句会阻塞到模块代码加载完成
+  2. pending状态: 从模块代码加载完成并编译成功，模块对象被创建出来开始，到模块构造函数执行完成结束。此时的模块可以无阻塞地被import，但一旦访问其export的属性，则会挂起到模块完全初始化后
+  3. completed状态: 模块构造函数执行完成，此时模块已完全可用
+
+引入loading和pending状态的目的是提供异步加载支持并解决循环依赖的问题。设想下面的场景: 
+
+  - `a.js`中引用了`b.js`, 并调用其某个方法
+  - `b.js`中引用了`c.js`, 并调用其某个方法
+  - `c.js`中引用了`a.js`，而且`c.js`需要从网络下载
+
+此时加载`a.js`将依次发生下述情况
+
+  1. `a.js`的加载被唤起，进入`loading`状态
+  2. `a.js`加载完成并完成编译，进入`pending`状态, 开始初始化
+  3. `a.js`请求`b.js`, `b.js`的加载被唤起，进入`loading`状态
+  4. `b.js`加载完成并完成编译，进入`pending`状态, 开始初始化 
+  5. `b.js`请求`c.js`, `c.js`的加载被唤起，进入`loading`状态
+  6. `c.js`开始网络加载，初始化被挂起在等待`b.js`初始化完成，`b.js`的初始化被唤醒
+  7. `b.js`调用`c.js`的某个方法，被挂起在等待`c.js`初始化完成, `a.js`的初始化被唤醒
+  8. `a.js`调用`b.js`的某个方法，被挂起在等待网络完成
+  9. `c.js`加载完成后，初始化被唤醒，并完成编译，进入`pending`状态, 开始初始化
+  10. `c.js`请求`a.js`, 发现`a.js`已经是`pending`状态，继续执行
+  11. `c.js`完成初始化, 进入`completed`状态, 并唤醒`b.js`的初始化
+  12. `b.js`的初始化被唤醒, 完成初始化, 进入`completed`状态, 并唤醒`a.js`的初始化
+  13. `a.js`的初始化被唤醒, 完成初始化, 进入`completed`状态
+
+注意：虽然`c.js`引用了`a.js`的某个方法，但因为实际用到该方法是在模块初始化完成之后的某个时间，所以实际上并不会导致死锁。
+如果`c.js`在完成初始化之前就引用了`a.js`的某个方法，那么存在两种情况：
+
+  1. 该方法已经初始化并绑定成功
+  2. 该方法的初始化在`a.js`当前挂起的位置之后
+
+如果是第二种情况，那么`c.js`的初始化会被挂起并永远不会被唤醒，将形成死锁。我们要避免这种情况的发生
+
+### coroutine
