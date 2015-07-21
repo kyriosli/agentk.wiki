@@ -1,0 +1,14 @@
+Welcome to the agentk wiki!
+
+AgentK 是一个集开发流程和运维于一体的`Node.JS`开发框架，旨在解决快速搭建`Node.JS`项目过程中常见的难题。
+
+  1. 支持全新的ES6风格的模块书写和加载方式，使得代码书写更加规范
+  2. 通过协程方案解决了回调问题，异步代码可以同步书写，函数的封装对调用者不透明，不需要学习新的编程范式
+  3. 集成进程管理和集群功能，提供操作系统级别的进程守护，防止意外宕机或被误杀
+  4. 集成路由/模版引擎等常见功能，规范化开发细节
+
+你可以通过`npm`安装AgentK:
+
+    npm install kyriosli/agentk -g
+
+想要阅读更多，可以参考[文档](http://kyriosli.github.io/agentk/doc/) 和 [教程](turtorial)
