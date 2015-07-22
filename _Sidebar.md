@@ -1,3 +1,3 @@
 * [首页](home)
 * [教程](turtorial)
-  * [系统架构](structure)
+  * [架构与原理](structure)
