@@ -139,7 +139,7 @@ k0:2345:respawn:/bin/sh "/usr/local/node_modules/agentk/bin/daemon.sh" "username
     - 如果读取失败，使用默认设置
   5. 启动应用
 
-### 模块加载器
+### 模块加载
 #### Q: 模块是怎么运行的 / 模块是怎么加载进来的
 当前的Node.JS版本并不支持ES6的模块加载机制，但其支持将是未来的趋势，所以我采用了一个临时解决方案：将模块代码转换成普通脚本。具体的代码在[`es6-module-loader.js`](../../blob/master/src/es6-module-loader.js) 中。模块的转换包含以下工作：
 
@@ -190,11 +190,48 @@ k0:2345:respawn:/bin/sh "/usr/local/node_modules/agentk/bin/daemon.sh" "username
   13. `a.js`的初始化被唤醒, 完成初始化, 进入`completed`状态
 
 注意：虽然`c.js`引用了`a.js`的某个方法，但因为实际用到该方法是在模块初始化完成之后的某个时间，所以实际上并不会导致死锁。
-如果`c.js`在完成初始化之前就引用了`a.js`的某个方法，那么存在两种情况：
+如果`c.js`在完成初始化之前就引用了`a.js`的某个方法，那么`c.js`的初始化会被挂起并永远不会被唤醒，将形成死锁。我们要避免这种情况的发生
 
-  1. 该方法已经初始化并绑定成功
-  2. 该方法的初始化在`a.js`当前挂起的位置之后
+#### Q: 模块的状态迁移是怎么实现的 / 如何解决模块依赖
+模块的加载过程使用`Promise`来实现状态迁移。
 
-如果是第二种情况，那么`c.js`的初始化会被挂起并永远不会被唤醒，将形成死锁。我们要避免这种情况的发生
+`es6-module-loader.js`输出了全局对象函数`System.import`, 用来实现模块的可编程加载。按照规范，`System.import`返回一个`Promise`对象，其成功返回值是模块对象。`System.import`的逻辑是:
+
+  1. 根据模块路径，检查模块是否已加载<br>
+     在`es6-module-loader.js`中定义了一个全局的模块缓存，以模块路径作为缓存key，缓存的对象是一个`Promise`。当模块源码的加载和编译结束，该`Promise`状态将转换为`resolved`，并且输出模块对象。
+     - 如果已加载，返回该模块对应的`Promise`对象
+  2. 检查模块源码是否存在
+     - 如果存在，读取源码并编译，返回一个状态为`resolved`的`Promise`对象(即 `Promise.resolve(module)`)
+  3. 调用网络加载器<br>
+     网络加载器将发起一个HTTP请求 ，并返回一个`Promise`对象。
+  4. 缓存并返回一个异步等待源码编译的`Promise`对象<br>
+     通过`Promise`的级联机制，设置源码编译回调函数
+
+在编译后的代码中通过`include`函数发起模块加载。`include`接受两个参数: 模块当前路径和模块相对路径，并计算模块的绝对路径，调用`System.import`，得到模块的`Promise`包裹，等待其状态变为`resolved`后，返回模块对象。
+
+在模块对象上绑定了一个名为`loadProgress`的符号的`Promise`对象，该对象将在模块初始化完成后变为`resolved`:
+```js
+const loadProgress = Symbol("loadProgress");
+...
+module[loadProgress] = new Promise(...);
+```
+模块的构造函数将在`loadProgress`的回调中以`coroutine`方式执行。
+
+模块对象的初始化过程中，会为输出的模块绑定初始的getter/setter。初始getter/setter的逻辑为:
+```js
+module.xxx = {
+  get () {
+    coroutine.yield(this[loadProgress]);
+    return this.xxx
+  },
+  set (val) {
+    coroutine.yield(this[loadProgress]);
+    this.xxx = val
+  }
+}
+```
+
+在模块初始化完成后，初始getter/setter会被替换为局部变量访问
+函数。如果模块的初始化过程发生了阻塞，比如发起了IO请求，或者调用了某个未初始化完成的模块的代码(如`b.js`调用`c.js`的方法)，此时初始化将会挂起；如果此时另一个模块访问了该模块的输出(如`a.js`访问`b.js`的方法)，将会触发初始getter/setter，当前`coroutine`将被挂起到等待模块初始化完成。此时的getter/setter将被替换为真实的getter/setter，然后初始getter/setter将重新触发取值或者赋值操作。
 
 ### coroutine
