@@ -2,4 +2,5 @@
 
 感谢您开始了解AgentK！您可以从以下目录选择您感兴趣的内容:
 
-  - 我是Node.js老手，想了解AgentK的架构 [>>](structure)
+  - 我从未接触过异步编程，或者只了解Node.JS的回调模式，想了解一下**协程** [>>](coroutine)
+  - 我是Node.JS老手，想了解AgentK的架构 [>>](structure)
