@@ -235,3 +235,37 @@ module.xxx = {
 函数。如果模块的初始化过程发生了阻塞，比如发起了IO请求，或者调用了某个未初始化完成的模块的代码(如`b.js`调用`c.js`的方法)，此时初始化将会挂起；如果此时另一个模块访问了该模块的输出(如`a.js`访问`b.js`的方法)，将会触发初始getter/setter，当前`coroutine`将被挂起到等待模块初始化完成。此时的getter/setter将被替换为真实的getter/setter，然后初始getter/setter将重新触发取值或者赋值操作。
 
 ### coroutine
+#### Q: 协程是怎么运行的
+我引入了[`node-fibers`](https://github.com/laverdet/node-fibers) 项目来提供协程支持。根据项目原作者的话：
+> Using the Fiber class without an abstraction in between your code and the raw API is not recommended. Fiber is meant to implement the smallest amount of functionality in order make possible many different programming patterns.
+
+我参考nginx的lua模块实现，以及之前基于`generator`的异步框架的实现方案，封装了一个新的异步模型，结合了协程和`Promise`两个特性。其特点为：
+
+  - 去回调化，异步流程可以封装为`Promise`，并在代码中通过`yield`操作挂起到`Promise`执行结束后，根据`Promise`执行结果，返回其值或抛出其异常
+  - 完美异常处理，将异步流程的异常与业务逻辑代码异常结合在一起，防止异常事件丢失
+  - 易于使用，可以很容易地在正常代码调用中插入协程代码，并将协程的执行结果和异常封装为一个`Promise`
+
+协程的运行方式为:
+```js
+var promise = co.promise(function() {
+  // coroutine start
+  ...
+  // coroutine end
+});
+```
+
+`co.promise`将接受一个函数作为参数，创建并返回一个`Promise`对象，其回调函数将创建一个协程`fiber`，以`co.promise`的函数参数作为其入口，并执行以下逻辑:
+
+  1. 将参数传入`fiber`入口函数，唤醒`fiber`，进入步骤2
+  2. 执行`fiber`回调函数，直到:
+    - 如果`fiber`执行遇到`yield`操作，进入步骤3
+    - 如果`fiber`执行完成，进入步骤4
+    - 如果`fiber`执行遇到未捕获异常，中止执行，将`Promise`状态置为`rejected`
+  3. 判断`yield`操作的参数是否为`Promise`对象
+    - 如果是，进入步骤5
+    - 如果不是，将该结果作为`yield`的返回值
+  4. 将`Promise`对象作为结果的返回值
+  5. 挂起当前协程的执行，等待`yield`传入的`Promise`执行完成
+    - 如果`Promise`执行结果为`resolved`，将`Promise`的结果作为`yield`操作的返回值并唤醒`fiber`，进入步骤2
+    - 如果`Promise`执行结果为`rejected`，将`Promise`的异常作为`yield`操作的抛出值并唤醒`fiber`，进入步骤2
+
