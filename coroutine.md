@@ -155,5 +155,47 @@ try {
     console.error('config read error: ' + e.message);
 }
 ```
+我们可以总结为：
 
+  - 如果需要执行一个含有异步过程的函数，并等待其返回，可以使用`co.wrap`。在`co.wrap`中的代码必须在未来某一刻调用`resolve`或`reject`结束其运行，否则协程将会被永久挂起
+  - 如果要使用一个返回一个`Promise`对象的封装好的模块，等待其返回，可以使用`co.yield`，比如下面的例子（这只是一个假想，可能不能直接执行）
+
+```js
+// mysql是一个外部模块
+let mysql = require('mysql');
+
+// mysql.connect返回一个Promise
+let conn = co.yield(mysql.connect('mysql://user:password@localhost:3306/dbname'));
+
+// conn.query 返回一个Promise
+let users = co.yield(conn.query('select * from users where id=1'));
+
+if (users.length === 0) {
+    console.log('user does not exist')
+}
+```
+
+我们再来看`co.async`的使用。`co.async`调用第一个函数参数，将剩余的参数传递进去，并且在参数后面插入一个回调函数。回调函数接受两个参数:`err`和`result`。如果`err`为真，则`co.async`抛出异常，否则返回`result`。
+
+下面是几个使用`co.async`封装Node.JS常用函数的例子:
+```js
+let json = JSON.parse(
+    co.async(fs.readFile, 'config.json', 'utf8')
+);
+// 等效于 let json = JSON.parse(fs.readFileSync('config.json', 'utf8'));
+
+// 这个例子中的mysql.query于上个例子不同，它接受一个callback
+let result = co.async(mysql.query, 'select * from users where id=?', 1);
+
+// 上面的代码等效于下面的例子:
+let result = co.wrap(function (resolve, reject) {
+    mysql.query('select * from users where id=?', 1, function (err, result) {
+        if (err) {
+            reject(err)
+        } else {
+            resolve(result)
+        }
+    })
+});
+```
 **书写协程外代码**
