@@ -116,9 +116,9 @@ console.log('file out.txt written');
 
   - `co.yield(promise)`<br>
     接受一个`Promise`对象作为其参数，等待其异步执行完毕后，返回其结果或抛出其异常
-  - `co.wrap(cb)`<br>
+  - `co.promise(cb)`<br>
     `co.yield`的增强版，可以将一个`Promise`回调函数作为其参数，等待其异步执行完毕后，返回其结果或抛出其异常
-  - `co.async(func, ...args)`<br>
+  - `co.sync(func, ...args)`<br>
     将一个回调风格的函数封装为`Promise`并等待其完成，返回其结果或抛出其异常
 
 我们先来看前两者的一个示例代码：
@@ -139,9 +139,9 @@ function readConfig(resolve, reject) {
     })
 }
 
-// 1. 使用co.wrap运行Promise回调
+// 1. 使用co.promise运行Promise回调
 try {
-    let result = co.wrap(readConfig);
+    let result = co.promise(readConfig);
     console.log(result);
 } catch (e) {
     console.error('config read error: ' + e.message);
@@ -157,7 +157,7 @@ try {
 ```
 我们可以总结为：
 
-  - 如果需要执行一个含有异步过程的函数，并等待其返回，可以使用`co.wrap`。在`co.wrap`中的代码必须在未来某一刻调用`resolve`或`reject`结束其运行，否则协程将会被永久挂起
+  - 如果需要执行一个含有异步过程的函数，并等待其返回，可以使用`co.promise`。在`co.promise`中的代码必须在未来某一刻调用`resolve`或`reject`结束其运行，否则协程将会被永久挂起
   - 如果要使用一个返回一个`Promise`对象的封装好的模块，等待其返回，可以使用`co.yield`，比如下面的例子（这只是一个假想，可能不能直接执行）
 
 ```js
@@ -175,20 +175,20 @@ if (users.length === 0) {
 }
 ```
 
-我们再来看`co.async`的使用。`co.async`调用第一个函数参数，将剩余的参数传递进去，并且在参数后面插入一个回调函数。回调函数接受两个参数:`err`和`result`。如果`err`为真，则`co.async`抛出异常，否则返回`result`。
+我们再来看`co.sync`的使用。`co.sync`调用第一个函数参数，将剩余的参数传递进去，并且在参数后面插入一个回调函数。回调函数接受两个参数:`err`和`result`。如果`err`为真，则`co.sync`抛出异常，否则返回`result`。
 
-下面是几个使用`co.async`封装Node.JS常用函数的例子:
+下面是几个使用`co.sync`封装Node.JS常用函数的例子:
 ```js
 let json = JSON.parse(
-    co.async(fs.readFile, 'config.json', 'utf8')
+    co.sync(fs.readFile, 'config.json', 'utf8')
 );
 // 等效于 let json = JSON.parse(fs.readFileSync('config.json', 'utf8'));
 
 // 这个例子中的mysql.query于上个例子不同，它接受一个callback
-let result = co.async(mysql.query, 'select * from users where id=?', 1);
+let result = co.sync(mysql.query, 'select * from users where id=?', 1);
 
 // 上面的代码等效于下面的例子:
-let result = co.wrap(function (resolve, reject) {
+let result = co.promise(function (resolve, reject) {
     mysql.query('select * from users where id=?', 1, function (err, result) {
         if (err) {
             reject(err)
@@ -198,4 +198,23 @@ let result = co.wrap(function (resolve, reject) {
     })
 });
 ```
+
+所以当我们需要编写一个模块输出函数，且该函数将在协程内执行时，我们可以使用刚才讲到的三个函数来封装一些异步流程。如`file.write`可以封装为
+```js
+// file.js
+const fs = require('fs');
+export function write(file, content) {
+    return co.sync(fs.writeFile, file, content);
+}
+```
 **书写协程外代码**
+
+我们刚才讲了很多书写协程内运行的代码的示例，但怎样才能让代码在协程内运行呢？除了模块顶级代码外，我们还可以手动创建一个协程，`co.run`提供了这个功能。其原型为:
+```js
+function run(entry, arg)
+```
+其中`entry`是一个协程的入口函数，其代码将运行在协程内，`arg`是一个可选的参数，将被作为第一个参数传入`entry`。
+
+`co.run()`可以广泛用在事件异步回调中。由于事件的回调往往由`Node.JS`底层触发，并不运行在协程内部。通过`co.run()`可以启动一个新的协程并执行入口函数，如: 
+```js
+```
