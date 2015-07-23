@@ -188,7 +188,9 @@ let json = JSON.parse(
 let result = co.sync(mysql.query, 'select * from users where id=?', 1);
 
 // 上面的代码等效于下面的例子:
+// 协程内
 let result = co.promise(function (resolve, reject) {
+    // 协程外
     mysql.query('select * from users where id=?', 1, function (err, result) {
         if (err) {
             reject(err)
@@ -245,3 +247,19 @@ listen(8080, function (req) {
     return file.read(rootPath + req.url);
 });
 ```
+
+### 异常处理
+使用协程可以很好地将异步流程结合在一起，并方便地获取一个异步流程的返回值。与此同时，AgentK对异步流程的异常做了很小心的处理，使得系统不会因为未捕获的异常而崩溃，而又确保不会使任何一个应当被处理的异常被丢弃。我们来罗列一下异常处理需要了解的知识：
+
+AgentK做了哪些工作：
+
+  - `co.yield(promise)` 语句将会抛出一个异常，如果`promise`的状态为`rejected`
+  - `co.run(entry)` 返回的`Promise`对象状态将变为`rejected`, 如果`entry`抛出了一个未捕获的异常
+  - `co.sync(func, ...args)` 语句将会抛出一个异常，如果`func`的`callback`接收到一个`err`
+
+需要您做哪些工作：
+
+  - 调用`co.run()` 后，需要对其异步返回的异常进行处理
+  - 调用`co.promise(cb)`时，在协程外代码中确保每一个异常都被处理掉（捕获并消化，或者传递给`reject`）
+  - 不要在协程外调用协程内代码
+
