@@ -247,14 +247,14 @@ module.xxx = {
 
 协程的运行方式为:
 ```js
-var promise = co.promise(function() {
+var promise = co.run(function() {
   // coroutine start
   ...
   // coroutine end
 });
 ```
 
-`co.promise`将接受一个函数作为参数，创建并返回一个`Promise`对象，其回调函数将创建一个协程`fiber`，以`co.promise`的函数参数作为其入口，并执行以下逻辑:
+`co.run`将接受一个函数作为参数，创建并返回一个`Promise`对象，其回调函数将创建一个协程`fiber`，以`co.promise`的函数参数作为其入口，并执行以下逻辑:
 
   1. 将参数传入`fiber`入口函数，唤醒`fiber`，进入步骤2
   2. 执行`fiber`回调函数，直到:
