@@ -236,7 +236,7 @@ module.xxx = {
 
 ### coroutine
 #### Q: 协程是怎么运行的
-我引入了[`node-fibers`](https://github.com/laverdet/node-fibers) 项目来提供协程支持。根据项目原作者的话：
+我引入了[`node-fibers`](/laverdet/node-fibers) 项目来提供协程支持。根据项目原作者的话：
 > Using the Fiber class without an abstraction in between your code and the raw API is not recommended. Fiber is meant to implement the smallest amount of functionality in order make possible many different programming patterns.
 
 我参考nginx的lua模块实现，以及之前基于`generator`的异步框架的实现方案，封装了一个新的异步模型，结合了协程和`Promise`两个特性。其特点为：
