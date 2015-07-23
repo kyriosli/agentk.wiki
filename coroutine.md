@@ -217,4 +217,31 @@ function run(entry, arg)
 
 `co.run()`可以广泛用在事件异步回调中。由于事件的回调往往由`Node.JS`底层触发，并不运行在协程内部。通过`co.run()`可以启动一个新的协程并执行入口函数，如: 
 ```js
+net.createServer().on('connection', function (socket) { // 协程外部
+    co.run(function () { // 协程内部
+        ...
+    })
+});
+```
+`co.run()`返回一个`Promise`对象。当协程入口函数执行完毕后，其返回值将作为`Promise`对象的结果；如果入口函数执行过程中遇到未捕获的异常，抛出的值将作为`Promise`对象的异常。
+
+我们可以利用额外的参数，实现一些特定的需求。例如下面的代码实现了一个HTTP服务，它在每次请求来临时调用`callback`得到响应结果：
+```js
+// 模块 http.js
+export function listen(port, cb) {
+    http.createServer(function (req) {
+        // 协程外
+        co.run(cb, req).then(function (result) {
+            // 协程执行完成
+            req.end(result);
+        })
+    }).listen(port)
+}
+
+// 另一个模块
+import {listen} from 'http.js';
+listen(8080, function (req) {
+    // 协程内
+    return file.read(rootPath + req.url);
+});
 ```
