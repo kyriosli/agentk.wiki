@@ -254,18 +254,17 @@ var promise = co.run(function() {
 });
 ```
 
-`co.run`将接受一个函数作为参数，创建并返回一个`Promise`对象，其回调函数将创建一个协程`fiber`，以`co.promise`的函数参数作为其入口，并执行以下逻辑:
+`co.run`将接受一个函数和一个可选的参数，创建并返回一个`Promise`对象。`Promise`对象的回调函数将创建一个协程`fiber`，以`co.promise`的第一个参数作为其入口函数，并执行以下逻辑:
 
-  1. 将参数传入`fiber`入口函数，唤醒`fiber`，进入步骤2
-  2. 执行`fiber`回调函数，直到:
-    - 如果`fiber`执行遇到`yield`操作，进入步骤3
-    - 如果`fiber`执行完成，进入步骤4
-    - 如果`fiber`执行遇到未捕获异常，中止执行，将`Promise`状态置为`rejected`
+  1. 将第二个参数传入`fiber`入口函数，唤醒`fiber`，进入步骤2
+  2. 执行`fiber`入口函数，直到:
+    - 入口函数执行遇到`yield`操作，进入步骤3
+    - 入口函数执行完成，进入步骤4
+    - 入口函数执行遇到未捕获异常，中止执行，将`Promise`状态置为`rejected`
   3. 判断`yield`操作的参数是否为`Promise`对象
     - 如果是，进入步骤5
-    - 如果不是，将该结果作为`yield`的返回值
-  4. 将`Promise`对象作为结果的返回值
+    - 如果不是，将该结果作为`yield`的返回值，继续执行
+  4. 将入口函数返回值作为`Promise`对象的异步返回值
   5. 挂起当前协程的执行，等待`yield`传入的`Promise`执行完成
     - 如果`Promise`执行结果为`resolved`，将`Promise`的结果作为`yield`操作的返回值并唤醒`fiber`，进入步骤2
     - 如果`Promise`执行结果为`rejected`，将`Promise`的异常作为`yield`操作的抛出值并唤醒`fiber`，进入步骤2
-
