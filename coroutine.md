@@ -54,3 +54,106 @@ AgentK使用[协程](https://en.wikipedia.org/wiki/Coroutine)处理异步流程�
   - `throw`的参数将作为`yield`操作的抛出异常，而不是返回值
 
 通过在协程的入口函数中用`try {...} catch`包围`yield`操作，入口函数可以捕获`throw`传递进来的异常并进行处理。如果异常未被捕获，结果将重新被抛出，作为`throw`调用的抛出异常。
+
+## AgentK中的协程
+AgentK项目使用 [`node-fibers`](/laverdet/node-fibers) 项目来提供协程支持，并将其与`Promise`结合，用来处理异步编程的流程控制。详细的原理可以参考 [这里](structure#coroutine)。
+
+那么我们将拥有两种协程的使用方式：手工调度和在异步流程处理中使用。在每一个模块加载时，AgentK为它绑定了局部变量`co`, 通过这个变量的属性即可使用协程相关的方法。
+
+### 手工调度
+AgentK项目将依赖的`node-fibers`项目加载并导出到`co`对象中，我们可以通过`co.Fiber`来使用它。详细使用方法请参考其[说明](/laverdet/node-fibers#examples)。
+
+以下是一个简单的示例
+```js
+// Fibnacci generator
+let fiber = new co.Fiber(function () {
+    let a = 1, b = 1;
+    for (; ;) {
+        co.Fiber.yield(a);
+        a += b;
+        co.Fiber.yield(b);
+        b += a;
+    }
+});
+
+for (let i = 0; i < 100; i++) {
+    console.log(fiber.run());
+}
+```
+
+### 使用异步处理流程
+> 要理解此章节，您需要先掌握`Promise`的使用。
+
+我们先来区分一下AgentK中的代码有几种场景和上下文：
+
+  1. 在一个模块脚本中的顶层代码，将在模块初始化时运行一次
+  2. 在一个模块中声明的某函数，或者外部依赖`Node.JS`模块的代码，未来将会在协程外被调用的
+  3. 在一个模块导出的函数，或者其内部函数中的代码，未来将会在协程中被调用的
+
+**书写模块顶层代码**
+
+由于模块的初始化函数是在协程中进行的，所以其调用的任何函数都会在协程中运行，所以它可以放心调用场景3中的代码；如果要调用场景2中的代码，需要按照标准`Node.JS`代码书写方式进行。如:
+```js
+let fs = require('fs');
+// fs.writeFile 的代码工作在协程外
+fs.writeFile('out2.txt', 'hello world!', function (err) {
+    console.log('file out2.txt written');
+});
+
+import * as file from 'module/file.js';
+// file.write 的代码必须工作在协程内
+file.write('out.txt', 'hello world!');
+console.log('file out.txt written');
+```
+所以模块顶层代码本身也是工作在协程内的。注意：
+
+  - 在协程内可以调用协程内和协程外的任何代码
+  - 在协程外不能调用协程内代码
+
+**书写协程内代码**
+
+上面我们已经看到了在协程内调用协程内和协程外代码的实例，除此之外，`co`模块还提供了若干与协程调度有关的代码：
+
+  - `co.yield(promise)`<br>
+    接受一个`Promise`对象作为其参数，等待其异步执行完毕后，返回其结果或抛出其异常
+  - `co.wrap(cb)`<br>
+    `co.yield`的增强版，可以将一个`Promise`回调函数作为其参数，等待其异步执行完毕后，返回其结果或抛出其异常
+  - `co.async(func, ...args)`<br>
+    将一个回调风格的函数封装为`Promise`并等待其完成，返回其结果或抛出其异常
+
+我们先来看前两者的一个示例代码：
+```js
+let fs = require('fs');
+
+// readConfig是一个Promise回调
+function readConfig(resolve, reject) {
+    fs.readFile('config.json', 'utf8', function (err, text) {
+        if (err) return reject(err); // file read error
+        let result;
+        try {
+            result = JSON.parse(text);
+        } catch (e) {
+            return reject(e); // JSON parse error
+        }
+        resolve(result); // success
+    })
+}
+
+// 1. 使用co.wrap运行Promise回调
+try {
+    let result = co.wrap(readConfig);
+    console.log(result);
+} catch (e) {
+    console.error('config read error: ' + e.message);
+}
+
+// 2. 使用co.yield等待Promise返回
+try {
+    let result = co.yield(new Promise(readConfig));
+    console.log(result);
+} catch (e) {
+    console.error('config read error: ' + e.message);
+}
+```
+
+**书写协程外代码**
