@@ -87,7 +87,7 @@ for (let i = 0; i < 100; i++) {
 我们先来区分一下AgentK中的代码有几种场景和上下文：
 
   1. 在一个模块脚本中的顶层代码，将在模块初始化时运行一次
-  2. 在一个模块中声明的某函数，或者外部依赖`Node.JS`模块的代码，未来将会在协程外被调用的
+  2. 提供给某个异步事件或回调式接口的回调函数代码，或者外部依赖`Node.JS`模块的代码，未来将会在协程外被调用的
   3. 在一个模块导出的函数，或者其内部函数中的代码，未来将会在协程中被调用的
 
 **书写模块顶层代码**
@@ -95,13 +95,13 @@ for (let i = 0; i < 100; i++) {
 由于模块的初始化函数是在协程中进行的，所以其调用的任何函数都会在协程中运行，所以它可以放心调用场景3中的代码；如果要调用场景2中的代码，需要按照标准`Node.JS`代码书写方式进行。如:
 ```js
 let fs = require('fs');
-// fs.writeFile 的代码工作在协程外
+// fs.writeFile 可以在协程外调用
 fs.writeFile('out2.txt', 'hello world!', function (err) {
     console.log('file out2.txt written');
 });
 
 import * as file from 'module/file.js';
-// file.write 的代码必须工作在协程内
+// file.write 码必须在协程内调用
 file.write('out.txt', 'hello world!');
 console.log('file out.txt written');
 ```
