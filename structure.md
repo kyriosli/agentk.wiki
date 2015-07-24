@@ -141,7 +141,7 @@ k0:2345:respawn:/bin/sh "/usr/local/node_modules/agentk/bin/daemon.sh" "username
 
 ### 模块加载
 #### Q: 模块是怎么运行的 / 模块是怎么加载进来的
-当前的Node.JS版本并不支持ES6的模块加载机制，但其支持将是未来的趋势，所以我采用了一个临时解决方案：将模块代码转换成普通脚本。具体的代码在[`es6-module-loader.js`](../../blob/master/src/es6-module-loader.js) 中。模块的转换包含以下工作：
+当前的Node.JS版本并不支持ES6的模块加载机制，但其支持将是未来的趋势，所以我采用了一个临时解决方案：将模块代码转换成普通脚本。具体的代码在[`es6-module-loader.js`](../blob/master/src/es6-module-loader.js) 中。模块的转换包含以下工作：
 
   - 查找所有的import，将其替换成include函数调用
   - 查找所有的export，将其替换成module的getter/setter
