@@ -10,7 +10,7 @@ AgentK是一个集应用开发与运行为一体的应用程序框架，从以�
 
 **AgentK不是什么**
 
-AgentK不是`Express`，后者偏向于应用开发框架。AgentK即将为面向`Express`框架开发的组件提供支持
+AgentK不是`Express`，后者偏向于应用开发框架。AgentK支持将面向`Express`框架开发的组件引入进来，具体请看[这里](legacy.js#middleware)
 
 AgentK不是`PM2`，后者偏向于进程守护。AgentK提供了类似的功能，并提供了更多针对性优化
 
