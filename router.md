@@ -48,7 +48,7 @@ route.exact('/api/foo', function(req) {...});
 
 **Demo**
 ```js
-route.prefix('/foo', function(req) {...});
+route.prefix('/api/foo', function(req) {...});
 ```
 将匹配以下请求:
 
@@ -59,14 +59,15 @@ route.prefix('/foo', function(req) {...});
 
 等。注意:
 
-  1. `prefix`返回一个新的`router`，可以实现级联的匹配
-  2. `handler`可以为空
-  3. `handler`及级联的子路由收到的请求路径中，前缀部分将被隐藏掉
+  1. 匹配的路径末尾必须有一个`/`，即使`prefix`不包含`/`
+  2. `prefix`返回一个新的`router`，可以实现级联的匹配
+  3. `handler`可以为空
+  4. `handler`及级联的子路由收到的请求路径中，前缀部分将被隐藏掉
 
 如:
 ```js
-let subroute = route.prefix('/foo'); // handler is empty
-subroute.exact('/bar', function(req) {...}); // matches "/foo/bar"
+let subroute = route.prefix('/api/foo'); // handler is empty
+subroute.exact('/bar', function(req) {...}); // matches "/api/foo/bar"
 ```
 
 #### Router.prototype.match(pattern, handler)
