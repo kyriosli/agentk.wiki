@@ -6,3 +6,5 @@
   * [模块书写范式](es6_module)
   * [路由器的使用](router)
 * [架构与原理](structure)
+* 模块:
+  * [static_file](static_file.js)
