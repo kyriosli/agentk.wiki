@@ -7,5 +7,5 @@
   * [路由器的使用](router)
 * [架构与原理](structure)
 * 模块:
-  * [static_file](static_file.js)<br>静态文件处理器
-  * [legacy](legacy.js)<br>兼容性助手
+  * [静态文件处理器](static_file.js)
+  * [兼容性助手](legacy.js)
