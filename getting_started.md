@@ -50,4 +50,4 @@ Windows用户如果使用非MingGW32等bash子环境，请看[这里](structure#
 
 **获取更多帮助**
 
-通过`ak help <command>`可以获得各个命令的帮助信息，你也可以参考[教程](turtorial)或在[issue](../issue)中提问来获得帮助
+通过`ak help <command>`可以获得各个命令的帮助信息，你也可以参考[教程](turtorial)或在[issue](../issues)中提问来获得帮助
