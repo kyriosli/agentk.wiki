@@ -1,4 +1,6 @@
 * [首页](home)
 * [教程](turtorial)
+  * [快速上手](getting_started)
   * [架构与原理](structure)
   * [协程的使用](coroutine)
+  * [自动补全](auto_completion)
