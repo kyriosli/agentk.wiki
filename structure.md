@@ -9,7 +9,7 @@ AgentK包含以下功能:
   - 一个`coroutine`外壳，可以支持异步事务的协程化书写
   - 一个模块server，可以将模块发布到server上
   - 若干以协程风格封装的模块，封装了以下功能
-    - HTTP服务、[静态文件请求处理](static_file.js)
+    - HTTP服务、[静态文件请求处理](module_static_file)
     - 请求路由器
     - 模板引擎控制
     - 文档编译
@@ -21,6 +21,7 @@ AgentK包含以下功能:
     - 初始化示例项目
     - 生成项目文档
     - 发布模块到server
+    - 运行单元测试
 
 ## 程序结构
 AgentK代码包含以下目录结构
@@ -98,6 +99,7 @@ let commands = {
   - 在`service`命令中，对子命令进行补全
   - 在`service install`命令中，对当前系统的用户名列表进行补全
   - 在`service uninst`命令中，对当前已安装的守护进程的用户名进行补全
+  - 在`test`命令中，补全测试模块名称
 
 #### Q: 如何在windows下运行`ak`
 `ak`安装成功后，将创建一个`ak.cmd`文件，在`C:\Users\<用户名>\AppData\Roaming\npm`中，由于`/bin/sh`这一命令在windows下不存在，我们需要将它的内容改为：

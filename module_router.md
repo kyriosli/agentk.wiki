@@ -24,12 +24,12 @@ Router通过在构造函数和各个匹配函数中传入`handler`来实现路�
 
 ### 匹配函数
 
-  - [new Router(handler)](#new-routerhandler)
-  - [exact(url, handler)](#routerprototypeexacturl-handler) 绝对匹配
-  - [all(handler)](#routerprototypeallhandler) 总是匹配
-  - [prefix(prefix, handler)](#routerprototypeprefixprefix-handler) 前缀匹配
-  - [match(pattern, handler)](#routerprototypematchpattern-handler) 正则匹配
-  - [catcher(handler)](#routerprototypecatcherhandler) 异常捕获匹配
+  - [new Router(handler)](#new-router-handler)
+  - [exact(url, handler)](#router-prototype-exact-url-handler) 绝对匹配
+  - [all(handler)](#router-prototype-all-handler) 总是匹配
+  - [prefix(prefix, handler)](#router-prototype-prefix-prefix-handler) 前缀匹配
+  - [match(pattern, handler)](#router-prototype-match-pattern-handler) 正则匹配
+  - [catcher(handler)](#router-prototype-catcher-handler) 异常捕获匹配
 
 #### new Router(handler)
 创建一个router, 可选地传入一个函数或Router实例，作为其默认执行的中间件。
