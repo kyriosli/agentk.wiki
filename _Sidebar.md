@@ -4,6 +4,7 @@
   * [自动补全](auto_completion)
   * [协程的使用](coroutine)
   * [模块书写范式](es6_module)
+    * [模块中声明类](es6_class)
   * [路由器的使用](router)
 * [架构与原理](structure)
 * 模块:

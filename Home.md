@@ -12,3 +12,4 @@ AgentK 是一个集开发流程和运维于一体的`Node.JS`开发框架，旨�
     npm install kyriosli/agentk -g
 
 想要阅读更多，可以参考[文档](http://kyriosli.github.io/agentk/doc/doc.html) 和 [教程](turtorial)
+关注[changelog](changelog)第一时间得知最新功能特性

@@ -30,6 +30,7 @@ Router通过在构造函数和各个匹配函数中传入`handler`来实现路�
   - [prefix(prefix, handler)](#router-prototype-prefix-prefix-handler) 前缀匹配
   - [match(pattern, handler)](#router-prototype-match-pattern-handler) 正则匹配
   - [catcher(handler)](#router-prototype-catcher-handler) 异常捕获匹配
+  - [complete(cb)](#router-prototype-complete-cb) 执行完成回调
 
 #### new Router(handler)
 创建一个router, 可选地传入一个函数或Router实例，作为其默认执行的中间件。
@@ -125,5 +126,23 @@ let subroute = route.catcher(function(req, err) {
 subroute.exact('/foo/bar', function(req) {
     let conn = mysql.connect(xxxx); // will throw error if connect failed
     ...
+});
+```
+
+#### Router.prototype.complete(cb)
+传入一个回调函数，当Router执行完成时，将结果传入回调函数，并将函数返回结果作为新的结果
+
+**Demo**
+```js
+route.exact('/foo/bar', function(req) {
+  return view.render('bar')
+});
+
+route.complete(function(req, resp) {
+  if(resp.status !== 404) {
+    resp.setHeader('X-Frame-Options', 'deny')
+    logger.write(req, resp); // save access log
+  }
+  return resp;
 });
 ```
