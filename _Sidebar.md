@@ -11,4 +11,4 @@
   * [静态文件处理器](module_static_file)
   * [URL路由](module_router)
   * [HTTP请求处理](module_http)
-  * [请求分析](module_trace)
+  * [请求分析](module_tracer)
