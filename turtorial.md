@@ -11,13 +11,13 @@
 
 除了基础教程，您还可以参考各个模块的使用:
 
+  - [http](module_http): HTTP服务的提供和调用
   - [router](module_router): 请求路由
   - [static_file](module_static_file): 静态文件处理器
-  - [legacy](module_legacy): 兼容性助手
+  - [tracer](module_tracer): 请求分析工具
 
 以及进阶：
 
+  - [使用ES6语法](es6_syntax)
   - [config与trigger](config_and_trigger)
   - [创建rc脚本](rc_script)
-  - [使用模块cache](module_cache)
-  - [模块server与发布模块](module_server)
