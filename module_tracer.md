@@ -34,7 +34,9 @@ if(manifest.config.tracer) {
 
 如果AgentK通过反向代理提供服务, 可以通过HTTP 头得到真正的远程地址, 如: 
 ```js
-include('module/trace').setup(manifest.config.trace, {getRemoteAddress: req => req.headers.get('x-real-ip')})
+include('module/trace').setup(manifest.config.trace, {
+  getRemoteAddress: req => req.headers.get('x-real-ip')
+})
 ```    
 ## 查看tracer日志
 
