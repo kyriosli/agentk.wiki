@@ -9,11 +9,11 @@ AgentK 是一个集开发流程和运维于一体的`Node.JS`开发框架，旨�
 
 你可以通过`npm`安装AgentK:
 
-    (sudo) npm --registry=http://registry.npm.corp.qunar.com/ install @qnpm/agentk -g
+    (sudo) npm kyriosli/agentk -g
 
 AgentK 支持`0.12.x`以上的node，但对`4.x`支持较差(不兼容一些ES6特性). 如果您使用较旧的node，如`0.12.x`，请尝试安装专门为低版本node准备的包: 
 
-    (sudo) npm --registry=http://registry.npm.corp.qunar.com/ install @qnpm/agentk-old-node -g
+    (sudo) npm install kyriosli/agentk#old-node -g
 
 安装成功了? 看看[快速上手](getting_started)吧
 
