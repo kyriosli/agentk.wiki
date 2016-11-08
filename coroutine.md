@@ -170,10 +170,10 @@ try {
 let mysql = require('mysql');
 
 // mysql.connect返回一个Promise
-let conn = co.yield(mysql.connect('mysql://user:password@localhost:3306/dbname'));
+let conn = mysql.connect('mysql://user:password@localhost:3306/dbname').yield();
 
 // conn.query 返回一个Promise
-let users = co.yield(conn.query('select * from users where id=1'));
+let users = conn.query('select * from users where id=1').yield();
 
 if (users.length === 0) {
     console.log('user does not exist')
