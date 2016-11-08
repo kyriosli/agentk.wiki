@@ -120,6 +120,10 @@ console.log('file out.txt written');
     `co.yield`的增强版，可以将一个`Promise`回调函数作为其参数，等待其异步执行完毕后，返回其结果或抛出其异常
   - `co.sync(func, ...args)`<br>
     将一个回调风格的函数封装为`Promise`并等待其完成，返回其结果或抛出其异常
+  - `promise.yield()`<br>
+    `co.yield(promise)`的简写
+
+此外，`co.yield`还接受一个Promise数组，将在所有Promise成功后返回一个新的数组。
 
 我们先来看前两者的一个示例代码：
 ```js
@@ -150,6 +154,7 @@ try {
 // 2. 使用co.yield等待Promise返回
 try {
     let result = co.yield(new Promise(readConfig));
+    // let result = new Promise(readConfig).yield();
     console.log(result);
 } catch (e) {
     console.error('config read error: ' + e.message);
