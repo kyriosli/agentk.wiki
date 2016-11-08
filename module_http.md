@@ -26,7 +26,7 @@ console.log("server started at", server.address());
 ```js
 import * as http from 'module/http';
 
-let resp = co.yield(http.fetch('http://www.example.com'));
+let resp = http.fetch('http://www.example.com').yield();
 console.log(resp.status)
 ```
 
