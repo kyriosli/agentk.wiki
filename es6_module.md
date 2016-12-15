@@ -3,7 +3,7 @@
 
 这里我们必须先建立两个概念基础:
 
-  - 模块代码不是源码，不能独立运行，不能被`eval`，只能通过相互引用或在非模块代码中通过`System.import`引用并调用
+  - 模块代码不是源码，不能独立运行，不能被`eval`，只能通过相互引用或在非模块代码中通过AgentK提供的`include` `includeAsync`引用并调用
   - 模块的加载是异步的
   - 模块中输出的是变量引用，而不是值
   - 模块的导入发生在编译期，所以模块名称必须是字符串常量，不能是变量
@@ -77,4 +77,38 @@ import A from 'a.js';
 
 let a = new A(123);
 console.log(a.x); // 123
+```
+
+**关于`include` `includeAsync`**
+
+在AgentK编译模块时注入了两个局部变量`include`和`includeAsyc`，两者分别返回一个已加载的模块和一个`Promise`。它们使用在不同场景：
+
+```js
+// 使用include加载模块，必须允许在coroutine中
+include('module/tracer').setup('logs/trace.log');
+
+// 使用includeAsync加载模块，并监控其初始化
+includeAsync('module/tracer')
+.then(function (module) {
+    console.log('module tracer loaded');
+    return module[loadProgress] // it's a promise
+}).then(function (module) {
+    console.log('module tracer initialized')
+    module.setup('logs/trace.log')
+})
+```
+我们不建议直接使用includeAsync，因为访问`module`上的属性和方法可能需要运行在coroutine中。除非特殊情况下需要并行加载多个模块等。
+
+此外在非AgentK环境中（如普通Node.JS模块）可以通过全局变量`include`加载AgentK模块。这适用于以非全局安装AgentK的模式：
+```js
+require('agentk');
+include('path/to/main.js')
+
+// 或者更直接地：
+require('agentk').run('path/to/main.js')
+
+// 也可以尝试调用一个模块的方法
+include('path/to/module').then(function (module) {
+    module.foo('bar');
+})
 ```
