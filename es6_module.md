@@ -105,7 +105,7 @@ require('agentk');
 include('path/to/main.js')
 
 // 或者更直接地：
-require('agentk').run('path/to/main.js')
+require('agentk').load('path/to/main.js')
 
 // 也可以尝试调用一个模块的方法
 include('path/to/module').then(function (module) {
