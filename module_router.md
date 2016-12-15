@@ -6,11 +6,10 @@
 ```js
 import Router from 'module/router.js'; // 1. import
 import * as http from 'module/http.js';
-import * as response from 'module/http_response.js';
 
 const route = new Router(); // 2. create instance
 route.exact('/', function (req) { // 3. add routes
-    return response.data('Hello world')
+    return new http.Response('Hello world')
 });
 
 http.listen(8080, route);
